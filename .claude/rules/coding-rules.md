@@ -10,11 +10,13 @@
 - Gitのコミットメッセージは日本語で書くこと
 
 ## 命名規則
+
 - 変数・関数：camelCase（例：`memoList`, `handleDelete`）
 - コンポーネント：PascalCase（例：`MemoItem`, `SearchBar`）
 - 定数：UPPER_SNAKE_CASE（例：`STORAGE_KEY`）
 
 ## コンポーネント設計
+
 - 1コンポーネント1責務
 - 250行を超えるコンポーネントは分割を検討する
 
