@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Next.js 16.5(App Router、Turbopack)、React 19.3、TypeScript、Tailwind CSS 4、Supabaseで構築する 
 - パッケージマネージャーは npm
-- 現時点では `create-next-app` の雛形にテスト環境を加えただけで、カンバンの機能はまだ実装していない
+- 現時点では `create-next-app` の雛形にテスト環境と Supabase の接続設定を加えただけで、カンバンの機能はまだ実装していない
 
 ## Next.js 公式のエージェント向け指示
 
@@ -25,12 +25,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `partialPrefetching`: `cacheComponents` と組で設定する。外すと警告が出る
   - `reactCompiler`: `useMemo` / `useCallback` による手動メモ化は原則不要
 - Tailwind CSS 4 は PostCSS ではなく、Turbopack のローダー(`@tailwindcss/turbopack`。`next.config.ts` の `turbopack.rules`)で処理している。`postcss.config.*` は無い。テーマのトークンは `src/app/globals.css` の `@theme inline` で定義する
-- Supabase のパッケージはまだ依存関係に入っていない
+- Supabase は `@supabase/supabase-js` と `@supabase/ssr` で接続する
+  - 環境変数は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(キー名は `.env.example`、値は `.env.local`)。キーは新形式の publishable key(`sb_publishable_...`)
+  - クライアントは `src/lib/supabase/` の `createClient` を使う。サーバー側(Server Components・Server Actions・Route Handlers)は `server.ts`、Client Components は `client.ts`
+  - `src/instrumentation.ts` の `register` がサーバー起動時に `/auth/v1/health` へ問い合わせ、接続結果を `[Supabase]` で始まるログで出す。publishable key は `GET /rest/v1/` では 401 になるため、接続確認にはこのエンドポイントを使う
+  - 認証(Proxy によるセッション更新)はまだ入れていない
 - テストは Vitest 5 + React Testing Library + jsdom。Vitest 5 と jsdom 31 は Node.js 24.15 以上が必要
 
 ## ディレクトリ構成
 
 - `src/app/`: App Router のルート。パスエイリアス `@/*` は `src/*` を指す
+- `src/lib/supabase/`: Supabase の環境変数の読み取り、クライアント生成、接続確認
+- `src/instrumentation.ts`: サーバー起動時に一度だけ実行される処理(Supabase の接続確認)。変更を確かめるときはサーバーを再起動する
 - `__tests__/`: テストファイル(リポジトリ直下)。テスト対象は `@/` 経由で import する
 - `next-env.d.ts` と `.next/types/`: Next.js が生成する型定義で、どちらも Git 管理外。`LayoutProps` などのグローバル型は `.next/types/routes.d.ts` にある
 
