@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - Next.js 16.5(App Router、Turbopack)、React 19.3、TypeScript、Tailwind CSS 4、Supabaseで構築する 
 - パッケージマネージャーは npm
-- 現時点では `create-next-app` の雛形にテスト環境と Supabase の接続設定を加えただけで、カンバンの機能はまだ実装していない
+- タスクの CRUD(一覧表示・追加・編集・削除)を実装済み。ドラッグ&ドロップでの移動や認証はまだ無い
 
 ## Next.js 公式のエージェント向け指示
 
@@ -29,13 +29,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 環境変数は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(キー名は `.env.example`、値は `.env.local`)。キーは新形式の publishable key(`sb_publishable_...`)
   - クライアントは `src/lib/supabase/` の `createClient` を使う。サーバー側(Server Components・Server Actions・Route Handlers)は `server.ts`、Client Components は `client.ts`
   - `src/instrumentation.ts` の `register` がサーバー起動時に `/auth/v1/health` へ問い合わせ、接続結果を `[Supabase]` で始まるログで出す。publishable key は `GET /rest/v1/` では 401 になるため、接続確認にはこのエンドポイントを使う
-  - 認証(Proxy によるセッション更新)はまだ入れていない
+  - 認証(Proxy によるセッション更新)はまだ入れていない。そのため `tasks` テーブルの RLS は anon にも全件の CRUD を許可している。認証を入れたら `user_id` 列を追加し、本人の行だけに絞るポリシーへ置き換える
 - テストは Vitest 5 + React Testing Library + jsdom。Vitest 5 と jsdom 31 は Node.js 24.15 以上が必要
 
 ## ディレクトリ構成
 
 - `src/app/`: App Router のルート。パスエイリアス `@/*` は `src/*` を指す
-- `src/lib/supabase/`: Supabase の環境変数の読み取り、クライアント生成、接続確認
+- `src/lib/supabase/`: Supabase の環境変数の読み取り、クライアント生成、接続確認。`database.types.ts` は Supabase MCP の `generate_typescript_types` で生成した型で、スキーマを変えたら再生成する
+- `src/lib/tasks/`: タスクの型・入力検証・取得(`queries.ts`)・Server Actions(`actions.ts`)。Server Action は例外を投げず `Result` 型で結果を返す
+- `src/components/tasks/`: カンバンの画面。`TaskBoardLoader`(Server Component)が一覧を取得し、`TaskBoard`(Client Component)が Server Action の戻り値で自身の状態を更新して即座に反映する
+- `supabase/migrations/`: Supabase MCP の `apply_migration` で適用したマイグレーションの控え。ファイル名のバージョンは `list_migrations` の値に合わせる
 - `src/instrumentation.ts`: サーバー起動時に一度だけ実行される処理(Supabase の接続確認)。変更を確かめるときはサーバーを再起動する
 - `__tests__/`: テストファイル(リポジトリ直下)。テスト対象は `@/` 経由で import する
 - `next-env.d.ts` と `.next/types/`: Next.js が生成する型定義で、どちらも Git 管理外。`LayoutProps` などのグローバル型は `.next/types/routes.d.ts` にある
