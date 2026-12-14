@@ -23,6 +23,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - `partialPrefetching`: `cacheComponents` と組で設定する。外すと警告が出る
   - `reactCompiler`: `useMemo` / `useCallback` による手動メモ化は原則不要
 - Tailwind CSS 4 は PostCSS ではなく、Turbopack のローダー(`@tailwindcss/turbopack`。`next.config.ts` の `turbopack.rules`)で処理している。`postcss.config.*` は無い。テーマのトークンは `src/app/globals.css` の `@theme inline` で定義する
+- UI コンポーネントは shadcn/ui(スタイル `base-nova`、プリミティブは Base UI、アイコンは lucide。設定は `components.json`)
+  - 追加は `npx shadcn@latest add <名前>`。`src/components/ui/` に生成される。クラス名の結合は `cn`(`@/lib/utils`。実体は shadcn 公式の `cn` パッケージ)
+  - 既存の画面(`tasks/`・`ConfirmDialog`)は、まだ shadcn のコンポーネントに置き換えていない
+  - ダークモードは `.dark` クラスではなく OS の設定(`prefers-color-scheme`)に連動させている。CLI が `globals.css` に `@custom-variant dark` や `.dark { ... }` を書き足したら、`@media (prefers-color-scheme: dark)` の形に直す
 - Supabase は `@supabase/supabase-js` と `@supabase/ssr` で接続する
   - 環境変数は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(キー名は `.env.example`、値は `.env.local`)。キーは新形式の publishable key(`sb_publishable_...`)
   - クライアントは `src/lib/supabase/` の `createClient` を使う。サーバー側(Server Components・Server Actions・Route Handlers)は `server.ts`、Client Components は `client.ts`。どちらも `Database` 型を渡してあり、クエリの結果に型が付く
@@ -75,7 +79,7 @@ Supabase CLI は使わず、Supabase MCP で行う。
 ## ディレクトリ構成
 
 - `src/app/`: App Router のルート。パスエイリアス `@/*` は `src/*` を指す
-- `src/components/`: 画面の部品。`tasks/` はカンバン(ボード・列・カード・フォーム・読み込み)、直下は汎用の部品(`ConfirmDialog`)
+- `src/components/`: 画面の部品。`tasks/` はカンバン(ボード・列・カード・フォーム・読み込み)、`ui/` は shadcn/ui が生成した部品、直下は汎用の部品(`ConfirmDialog`)
 - `src/lib/tasks/`: タスクの型と定数(`types.ts`)、入力検証(`validation.ts`)、行の変換とログ(`rows.ts`)、取得(`queries.ts`)、Server Actions(`actions.ts`)
 - `src/lib/supabase/`: Supabase の環境変数の読み取り、クライアント生成、接続確認、生成した型定義(`database.types.ts`)
 - `src/instrumentation.ts`: サーバー起動時に一度だけ実行される処理(Supabase の接続確認)。変更を確かめるときはサーバーを再起動する
