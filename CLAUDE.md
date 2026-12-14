@@ -25,7 +25,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Tailwind CSS 4 は PostCSS ではなく、Turbopack のローダー(`@tailwindcss/turbopack`。`next.config.ts` の `turbopack.rules`)で処理している。`postcss.config.*` は無い。テーマのトークンは `src/app/globals.css` の `@theme inline` で定義する
 - UI コンポーネントは shadcn/ui(スタイル `base-nova`、プリミティブは Base UI、アイコンは lucide。設定は `components.json`)
   - 追加は `npx shadcn@latest add <名前>`。`src/components/ui/` に生成される。クラス名の結合は `cn`(`@/lib/utils`。実体は shadcn 公式の `cn` パッケージ)
-  - 既存の画面(`tasks/`・`ConfirmDialog`)は、まだ shadcn のコンポーネントに置き換えていない
+  - 画面はすべて shadcn のコンポーネントで組んでいる。生の `<button>`・`<input>` や `zinc-*` などの固定色ではなく、`ui/` の部品とテーマのトークン(`bg-muted`・`text-muted-foreground` など)を使う
+  - ステータスの選択は `NativeSelect`(ネイティブの `<select>`)にしている。Base UI の `Select` は `fireEvent.change` で操作できず、テストの書き方が変わるため
+  - `ui/` の生成ファイルは手で編集しない(更新は `npx shadcn@latest add <名前> --overwrite`)。見た目の調整は使う側の `className` で行う
   - ダークモードは `.dark` クラスではなく OS の設定(`prefers-color-scheme`)に連動させている。CLI が `globals.css` に `@custom-variant dark` や `.dark { ... }` を書き足したら、`@media (prefers-color-scheme: dark)` の形に直す
 - Supabase は `@supabase/supabase-js` と `@supabase/ssr` で接続する
   - 環境変数は `NEXT_PUBLIC_SUPABASE_URL` と `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(キー名は `.env.example`、値は `.env.local`)。キーは新形式の publishable key(`sb_publishable_...`)
@@ -69,7 +71,9 @@ Supabase CLI は使わず、Supabase MCP で行う。
 - Server Action は画面を経由せず直接 POST でも呼べるため、引数は型を信用せず `validateTaskInput`・`isUuid` で必ず検証する
 - 取得・Server Action は例外を投げず `Result<T>`(`{ ok: true, value }` / `{ ok: false, error }`)を返す。失敗の詳細は `logTaskError` でサーバーのログ(`console.error`)に出し、画面には短い日本語のメッセージだけを返す
 - 入力フォーム(`TaskForm`)は追加と編集で共用する。`noValidate` を付け、`required` などのブラウザの検証は使わず `validateTaskInput` でエラーを出す
-- 削除の確認は `src/components/ConfirmDialog.tsx`(`role="alertdialog"`)。jsdom が `<dialog>` の `showModal` に対応していないため、ネイティブの `<dialog>` は使わず自前で描画している
+- 削除の確認は `src/components/ConfirmDialog.tsx`。shadcn/ui の `AlertDialog`(Base UI。ネイティブの `<dialog>` ではないので jsdom でも動く)を包み、`open` で開閉する。閉じるアニメーションの間もタスク名を出すため、`TaskBoard` は対象のタスクと開閉の状態を別々に持つ
+  - 開いたときのフォーカスは `initialFocus` でキャンセルボタンに置く。Base UI は描画の直後に非同期でフォーカスを移すので、テストでは `waitFor` で待つ
+- 読み込み中は `TaskBoardSkeleton`(ボードの形のスケルトン)を `<Suspense>` の fallback に出す
 
 ### Cache Components との組み合わせ
 
@@ -79,7 +83,7 @@ Supabase CLI は使わず、Supabase MCP で行う。
 ## ディレクトリ構成
 
 - `src/app/`: App Router のルート。パスエイリアス `@/*` は `src/*` を指す
-- `src/components/`: 画面の部品。`tasks/` はカンバン(ボード・列・カード・フォーム・読み込み)、`ui/` は shadcn/ui が生成した部品、直下は汎用の部品(`ConfirmDialog`)
+- `src/components/`: 画面の部品。`tasks/` はカンバン(ボード・列・カード・フォーム・読み込み・スケルトン)、`ui/` は shadcn/ui が生成した部品、直下は汎用の部品(`ConfirmDialog`)
 - `src/lib/tasks/`: タスクの型と定数(`types.ts`)、入力検証(`validation.ts`)、行の変換とログ(`rows.ts`)、取得(`queries.ts`)、Server Actions(`actions.ts`)
 - `src/lib/supabase/`: Supabase の環境変数の読み取り、クライアント生成、接続確認、生成した型定義(`database.types.ts`)
 - `src/instrumentation.ts`: サーバー起動時に一度だけ実行される処理(Supabase の接続確認)。変更を確かめるときはサーバーを再起動する

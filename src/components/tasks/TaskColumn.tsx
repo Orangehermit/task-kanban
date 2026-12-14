@@ -1,10 +1,14 @@
+import type { LucideIcon } from "lucide-react";
+import { CircleCheckIcon, CircleDashedIcon, InboxIcon, TimerIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { TASK_STATUS_LABELS, type Task, type TaskInput, type TaskStatus } from "@/lib/tasks/types";
 import { TaskCard } from "./TaskCard";
 
-const ACCENT_CLASS_NAMES: Record<TaskStatus, string> = {
-  todo: "bg-zinc-400",
-  in_progress: "bg-blue-500",
-  done: "bg-emerald-500",
+/** 列の見出しに添えるアイコンと色。ステータスを色だけで区別しないよう、形も変える。 */
+const STATUS_STYLES: Record<TaskStatus, { icon: LucideIcon; className: string }> = {
+  todo: { icon: CircleDashedIcon, className: "text-muted-foreground" },
+  in_progress: { icon: TimerIcon, className: "text-blue-600 dark:text-blue-400" },
+  done: { icon: CircleCheckIcon, className: "text-emerald-600 dark:text-emerald-400" },
 };
 
 type TaskColumnProps = {
@@ -17,22 +21,28 @@ type TaskColumnProps = {
 /** 1つのステータスに属するタスクを並べる列。 */
 export function TaskColumn({ status, tasks, onUpdate, onRequestDelete }: TaskColumnProps) {
   const headingId = `column-${status}`;
+  const { icon: StatusIcon, className: iconClassName } = STATUS_STYLES[status];
 
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-xl bg-zinc-100 p-3 dark:bg-zinc-900/60"
+      className="flex flex-col gap-3 rounded-2xl bg-muted/60 p-3 ring-1 ring-foreground/5"
     >
-      <div className="flex items-center gap-2 px-1">
-        <span aria-hidden="true" className={`size-2.5 rounded-full ${ACCENT_CLASS_NAMES[status]}`} />
-        <h2 id={headingId} className="font-semibold text-zinc-800 dark:text-zinc-200">
+      <div className="flex items-center gap-2 px-1 pt-1">
+        <StatusIcon aria-hidden="true" className={`size-4 ${iconClassName}`} />
+        <h2 id={headingId} className="font-heading text-sm font-semibold">
           {TASK_STATUS_LABELS[status]}
         </h2>
-        <span className="ml-auto text-xs text-zinc-500">{tasks.length}件</span>
+        <Badge variant="outline" className="ml-auto bg-background tabular-nums">
+          {tasks.length}件
+        </Badge>
       </div>
 
       {tasks.length === 0 ? (
-        <p className="px-1 py-6 text-center text-sm text-zinc-500">タスクはありません</p>
+        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-foreground/10 px-4 py-10 text-muted-foreground">
+          <InboxIcon aria-hidden="true" className="size-5 opacity-60" />
+          <p className="text-sm">タスクはありません</p>
+        </div>
       ) : (
         <ul className="flex flex-col gap-2">
           {tasks.map((task) => (

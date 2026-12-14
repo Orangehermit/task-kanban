@@ -364,15 +364,18 @@ describe("削除", () => {
     expect(deleteTask).not.toHaveBeenCalled();
   });
 
-  test("確認ダイアログを開くと、誤操作を防ぐためキャンセルボタンにフォーカスが移る", () => {
+  test("確認ダイアログを開くと、誤操作を防ぐためキャンセルボタンにフォーカスが移る", async () => {
     render(<TaskBoard initialTasks={[SHOPPING]} />);
 
     fireEvent.click(screen.getByRole("button", { name: "買い物を削除" }));
 
+    // ダイアログ(Base UI)は描画の直後にフォーカスを移すため、移るまで待つ
     const dialog = screen.getByRole("alertdialog");
-    expect(document.activeElement).toBe(
-      within(dialog).getByRole("button", { name: "キャンセル" }),
-    );
+    await waitFor(() => {
+      expect(document.activeElement).toBe(
+        within(dialog).getByRole("button", { name: "キャンセル" }),
+      );
+    });
   });
 
   test("確認ダイアログで削除すると、タスクが一覧からすぐ消え、ダイアログが閉じる", async () => {

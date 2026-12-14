@@ -1,6 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { PencilIcon, Trash2Icon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import type { Task, TaskInput } from "@/lib/tasks/types";
 import { TaskForm } from "./TaskForm";
 
@@ -17,53 +27,68 @@ export function TaskCard({ task, onUpdate, onRequestDelete }: TaskCardProps) {
 
   if (isEditing) {
     return (
-      <div className="rounded-lg border border-blue-300 bg-white p-3 shadow-sm dark:border-blue-700 dark:bg-zinc-900">
-        <TaskForm
-          label={`${task.title}を編集`}
-          initialValues={{
-            title: task.title,
-            description: task.description,
-            status: task.status,
-          }}
-          submitLabel="保存"
-          pendingLabel="保存中…"
-          onSubmit={async (input) => {
-            const error = await onUpdate(task.id, input);
-            if (error === null) setIsEditing(false);
-            return error;
-          }}
-          onCancel={() => setIsEditing(false)}
-        />
-      </div>
+      <Card size="sm" className="shadow-md ring-2 ring-ring/40">
+        <CardContent>
+          <TaskForm
+            label={`${task.title}を編集`}
+            initialValues={{
+              title: task.title,
+              description: task.description,
+              status: task.status,
+            }}
+            submitLabel="保存"
+            pendingLabel="保存中…"
+            onSubmit={async (input) => {
+              const error = await onUpdate(task.id, input);
+              if (error === null) setIsEditing(false);
+              return error;
+            }}
+            onCancel={() => setIsEditing(false)}
+          />
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <article className="rounded-lg border border-zinc-200 bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <h3 className="break-words font-medium text-zinc-900 dark:text-zinc-100">{task.title}</h3>
-      {task.description && (
-        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-600 dark:text-zinc-400">
-          {task.description}
-        </p>
-      )}
-      <div className="mt-3 flex justify-end gap-1">
-        <button
-          type="button"
-          aria-label={`${task.title}を編集`}
-          onClick={() => setIsEditing(true)}
-          className="rounded-md px-2 py-1 text-xs text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          編集
-        </button>
-        <button
-          type="button"
-          aria-label={`${task.title}を削除`}
-          onClick={() => onRequestDelete(task)}
-          className="rounded-md px-2 py-1 text-xs text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950"
-        >
-          削除
-        </button>
-      </div>
-    </article>
+    <Card
+      size="sm"
+      className="shadow-xs transition-shadow hover:shadow-md hover:ring-foreground/15"
+    >
+      <CardHeader>
+        <CardTitle>
+          <h3 className="break-words">{task.title}</h3>
+        </CardTitle>
+        {task.description && (
+          <CardDescription className="line-clamp-6 whitespace-pre-wrap break-words">
+            {task.description}
+          </CardDescription>
+        )}
+        <CardAction className="-mt-1 -mr-1 flex gap-0.5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${task.title}を編集`}
+            title="編集"
+            onClick={() => setIsEditing(true)}
+            className="text-muted-foreground"
+          >
+            <PencilIcon />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`${task.title}を削除`}
+            title="削除"
+            onClick={() => onRequestDelete(task)}
+            className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2Icon />
+          </Button>
+        </CardAction>
+      </CardHeader>
+    </Card>
   );
 }

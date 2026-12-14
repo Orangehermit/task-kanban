@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { CircleAlertIcon, PlusIcon } from "lucide-react";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createTask, deleteTask, updateTask } from "@/lib/tasks/actions";
 import { TASK_STATUSES, type Task, type TaskInput } from "@/lib/tasks/types";
 import { TaskColumn } from "./TaskColumn";
@@ -18,7 +21,9 @@ type TaskBoardProps = {
  */
 export function TaskBoard({ initialTasks }: TaskBoardProps) {
   const [tasks, setTasks] = useState(initialTasks);
+  // 閉じるアニメーションの間もタスク名を表示し続けるため、対象のタスクと開閉を別に持つ
   const [deletingTask, setDeletingTask] = useState<Task | null>(null);
+  const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -41,6 +46,7 @@ export function TaskBoard({ initialTasks }: TaskBoardProps) {
   const handleRequestDelete = (task: Task) => {
     setDeleteError(null);
     setDeletingTask(task);
+    setIsConfirmOpen(true);
   };
 
   const handleConfirmDelete = async () => {
@@ -49,7 +55,7 @@ export function TaskBoard({ initialTasks }: TaskBoardProps) {
     setIsDeleting(true);
     const result = await deleteTask(deletingTask.id);
     setIsDeleting(false);
-    setDeletingTask(null);
+    setIsConfirmOpen(false);
 
     if (result.ok) {
       setTasks((current) => current.filter((task) => task.id !== result.value));
@@ -60,26 +66,31 @@ export function TaskBoard({ initialTasks }: TaskBoardProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-        <TaskForm
-          label="タスクを追加"
-          submitLabel="追加"
-          pendingLabel="追加中…"
-          onSubmit={handleCreate}
-          resetOnSuccess
-        />
-      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle>新しいタスク</CardTitle>
+          <CardDescription>タイトルを入力して、ボードにタスクを追加します。</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <TaskForm
+            label="タスクを追加"
+            submitLabel="追加"
+            pendingLabel="追加中…"
+            submitIcon={<PlusIcon />}
+            onSubmit={handleCreate}
+            resetOnSuccess
+          />
+        </CardContent>
+      </Card>
 
       {deleteError && (
-        <p
-          role="alert"
-          className="rounded-md bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-        >
-          {deleteError}
-        </p>
+        <Alert variant="destructive">
+          <CircleAlertIcon />
+          <AlertTitle>{deleteError}</AlertTitle>
+        </Alert>
       )}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid items-start gap-4 md:grid-cols-3">
         {TASK_STATUSES.map((status) => (
           <TaskColumn
             key={status}
@@ -91,17 +102,16 @@ export function TaskBoard({ initialTasks }: TaskBoardProps) {
         ))}
       </div>
 
-      {deletingTask && (
-        <ConfirmDialog
-          title="タスクを削除しますか?"
-          message={`「${deletingTask.title}」を削除します。この操作は取り消せません。`}
-          confirmLabel="削除する"
-          pendingLabel="削除中…"
-          isPending={isDeleting}
-          onConfirm={handleConfirmDelete}
-          onCancel={() => setDeletingTask(null)}
-        />
-      )}
+      <ConfirmDialog
+        open={isConfirmOpen}
+        title="タスクを削除しますか?"
+        message={`「${deletingTask?.title ?? ""}」を削除します。この操作は取り消せません。`}
+        confirmLabel="削除する"
+        pendingLabel="削除中…"
+        isPending={isDeleting}
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setIsConfirmOpen(false)}
+      />
     </div>
   );
 }

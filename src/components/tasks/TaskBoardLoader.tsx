@@ -1,3 +1,5 @@
+import { CircleAlertIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { fetchTasks } from "@/lib/tasks/queries";
 import { TaskBoard } from "./TaskBoard";
 
@@ -7,12 +9,11 @@ export async function TaskBoardLoader() {
 
   if (!result.ok) {
     return (
-      <p
-        role="alert"
-        className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-      >
-        {result.error}。時間をおいてページを再読み込みしてください。
-      </p>
+      <Alert variant="destructive">
+        <CircleAlertIcon />
+        <AlertTitle>{result.error}</AlertTitle>
+        <AlertDescription>時間をおいてページを再読み込みしてください。</AlertDescription>
+      </Alert>
     );
   }
 

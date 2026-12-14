@@ -1,8 +1,21 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useRef } from "react";
+import { LoaderCircleIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogMedia,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 type ConfirmDialogProps = {
+  open: boolean;
   title: string;
   message: string;
   confirmLabel: string;
@@ -13,11 +26,13 @@ type ConfirmDialogProps = {
 };
 
 /**
- * 取り消せない操作の前に表示する確認ダイアログ。表示する間だけ描画する。
+ * 取り消せない操作の前に表示する確認ダイアログ(shadcn/ui の AlertDialog)。
  *
  * 誤操作を防ぐため、開いた時点ではキャンセルボタンにフォーカスを置く。Escape キーでも閉じられる。
+ * 処理中(`isPending`)は閉じられない。
  */
 export function ConfirmDialog({
+  open,
   title,
   message,
   confirmLabel,
@@ -27,52 +42,32 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
-  const id = useId();
-  const titleId = `${id}-title`;
-  const messageId = `${id}-message`;
-
-  useEffect(() => {
-    cancelButtonRef.current?.focus();
-  }, []);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        aria-describedby={messageId}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !isPending) onCancel();
-        }}
-        className="w-full max-w-sm rounded-lg bg-white p-6 shadow-xl dark:bg-zinc-900"
-      >
-        <h2 id={titleId} className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-          {title}
-        </h2>
-        <p id={messageId} className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-          {message}
-        </p>
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            ref={cancelButtonRef}
-            type="button"
-            onClick={onCancel}
-            disabled={isPending}
-            className="rounded-md px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
+    <AlertDialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && !isPending) onCancel();
+      }}
+    >
+      <AlertDialogContent initialFocus={cancelButtonRef}>
+        <AlertDialogHeader>
+          <AlertDialogMedia className="bg-destructive/10 text-destructive">
+            <TriangleAlertIcon />
+          </AlertDialogMedia>
+          <AlertDialogTitle>{title}</AlertDialogTitle>
+          <AlertDialogDescription>{message}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={cancelButtonRef} disabled={isPending}>
             キャンセル
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isPending}
-            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
+          </AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={isPending}>
+            {isPending && <LoaderCircleIcon className="animate-spin" />}
             {isPending ? pendingLabel : confirmLabel}
-          </button>
-        </div>
-      </div>
-    </div>
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

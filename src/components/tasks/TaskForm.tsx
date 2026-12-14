@@ -1,6 +1,12 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { LoaderCircleIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import { TASK_STATUSES, TASK_STATUS_LABELS, type TaskInput } from "@/lib/tasks/types";
 import { isTaskStatus, validateTaskInput } from "@/lib/tasks/validation";
 
@@ -12,6 +18,8 @@ type TaskFormProps = {
   initialValues?: TaskInput;
   submitLabel: string;
   pendingLabel: string;
+  /** 送信ボタンの先頭に添えるアイコン(処理中はスピナーに替わる) */
+  submitIcon?: ReactNode;
   /** 保存する。失敗したときはエラーメッセージ、成功したときは null を返す。 */
   onSubmit: (input: TaskInput) => Promise<string | null>;
   onCancel?: () => void;
@@ -19,12 +27,17 @@ type TaskFormProps = {
   resetOnSuccess?: boolean;
 };
 
-/** タスクの追加・編集に使う入力フォーム。 */
+/**
+ * タスクの追加・編集に使う入力フォーム。
+ *
+ * 置かれた場所の幅に合わせて並びを変える(広ければタイトルとステータスを横に並べる)。
+ */
 export function TaskForm({
   label,
   initialValues = EMPTY_INPUT,
   submitLabel,
   pendingLabel,
+  submitIcon,
   onSubmit,
   onCancel,
   resetOnSuccess = false,
@@ -54,82 +67,69 @@ export function TaskForm({
     }
   };
 
-  const inputClassName =
-    "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100";
-
   return (
-    <form aria-label={label} onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-title`} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          タイトル
-        </label>
-        <input
-          id={`${id}-title`}
-          type="text"
-          value={values.title}
-          onChange={(event) => setValues({ ...values, title: event.target.value })}
-          aria-invalid={error !== null}
-          aria-describedby={error ? errorId : undefined}
-          className={inputClassName}
-        />
+    <form
+      aria-label={label}
+      onSubmit={handleSubmit}
+      noValidate
+      className="@container flex flex-col gap-4"
+    >
+      <div className="grid gap-4 @lg:grid-cols-[minmax(0,1fr)_12rem]">
+        <Field>
+          <FieldLabel htmlFor={`${id}-title`}>タイトル</FieldLabel>
+          <Input
+            id={`${id}-title`}
+            type="text"
+            placeholder="例: 企画書のドラフトを書く"
+            autoComplete="off"
+            value={values.title}
+            onChange={(event) => setValues({ ...values, title: event.target.value })}
+            aria-invalid={error !== null}
+            aria-describedby={error ? errorId : undefined}
+          />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor={`${id}-status`}>ステータス</FieldLabel>
+          <NativeSelect
+            id={`${id}-status`}
+            value={values.status}
+            onChange={(event) => {
+              const status = event.target.value;
+              if (isTaskStatus(status)) setValues({ ...values, status });
+            }}
+            className="w-full"
+          >
+            {TASK_STATUSES.map((status) => (
+              <NativeSelectOption key={status} value={status}>
+                {TASK_STATUS_LABELS[status]}
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </Field>
       </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-description`} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          説明
-        </label>
-        <textarea
+      <Field>
+        <FieldLabel htmlFor={`${id}-description`}>説明</FieldLabel>
+        <Textarea
           id={`${id}-description`}
+          placeholder="詳細やメモ(任意)"
           value={values.description}
           onChange={(event) => setValues({ ...values, description: event.target.value })}
-          rows={2}
-          className={inputClassName}
+          className="max-h-60"
         />
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-status`} className="text-xs font-medium text-zinc-600 dark:text-zinc-400">
-          ステータス
-        </label>
-        <select
-          id={`${id}-status`}
-          value={values.status}
-          onChange={(event) => {
-            const status = event.target.value;
-            if (isTaskStatus(status)) setValues({ ...values, status });
-          }}
-          className={inputClassName}
-        >
-          {TASK_STATUSES.map((status) => (
-            <option key={status} value={status}>
-              {TASK_STATUS_LABELS[status]}
-            </option>
-          ))}
-        </select>
-      </div>
+      </Field>
 
-      {error && (
-        <p id={errorId} role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={errorId}>{error}</FieldError>}
 
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isPending}
-            className="rounded-md px-3 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={isPending}>
             キャンセル
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-md bg-blue-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <Button type="submit" disabled={isPending}>
+          {isPending ? <LoaderCircleIcon className="animate-spin" /> : submitIcon}
           {isPending ? pendingLabel : submitLabel}
-        </button>
+        </Button>
       </div>
     </form>
   );
